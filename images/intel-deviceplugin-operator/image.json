@@ -1,0 +1,10 @@
+{
+  "name": "intel-deviceplugin-operator",
+  "type": "build",
+  "basePreference": "alpine",
+  "platforms": ["linux/amd64"],
+  "context": "images/intel-deviceplugin-operator",
+  "dockerfile": "Dockerfile",
+  "image": "ghcr.io/joejulian/container-images/intel-deviceplugin-operator",
+  "versionCommand": "cat /usr/share/intel-deviceplugin-operator/version"
+}

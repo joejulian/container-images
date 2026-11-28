@@ -1,0 +1,90 @@
+diff --git a/pkg/controllers/gpu/controller.go b/pkg/controllers/gpu/controller.go
+index 44ad111..9da58ad 100644
+--- a/pkg/controllers/gpu/controller.go
++++ b/pkg/controllers/gpu/controller.go
+@@ -196,0 +197,36 @@ func processNodeSelector(ds *apps.DaemonSet, dp *devicepluginv1.GpuDevicePlugin)
++func reconcileDeviceMounts(ds, desired *apps.DaemonSet) bool {
++	before := ds.Spec.Template.Spec.DeepCopy()
++	pod := &ds.Spec.Template.Spec
++	volumes := pod.Volumes[:0]
++	for _, volume := range pod.Volumes {
++		switch volume.Name {
++		case "sysfsdrm":
++			continue
++		case "devfs":
++			for _, current := range desired.Spec.Template.Spec.Volumes {
++				if current.Name == "devfs" {
++					volume = *current.DeepCopy()
++				}
++			}
++		}
++		volumes = append(volumes, volume)
++	}
++	pod.Volumes = volumes
++	mounts := pod.Containers[0].VolumeMounts[:0]
++	for _, mount := range pod.Containers[0].VolumeMounts {
++		switch mount.Name {
++		case "sysfsdrm":
++			continue
++		case "devfs":
++			for _, current := range desired.Spec.Template.Spec.Containers[0].VolumeMounts {
++				if current.Name == "devfs" {
++					mount = *current.DeepCopy()
++				}
++			}
++		}
++		mounts = append(mounts, mount)
++	}
++	pod.Containers[0].VolumeMounts = mounts
++	return !reflect.DeepEqual(before, pod)
++}
++
+@@ -199,0 +236,4 @@ func (c *controller) UpdateDaemonSet(rawObj client.Object, ds *apps.DaemonSet) (
++	if reconcileDeviceMounts(ds, c.NewDaemonSet(rawObj)) {
++		updated = true
++	}
++
+diff --git a/pkg/controllers/gpu/controller_test.go b/pkg/controllers/gpu/controller_test.go
+index 8a9a1a3..e69df15 100644
+--- a/pkg/controllers/gpu/controller_test.go
++++ b/pkg/controllers/gpu/controller_test.go
+@@ -282,0 +283,39 @@ func TestUpdateDamonSetGPU(t *testing.T) {
++
++func TestUpdateDaemonSetGPUDeviceMountUpgrade(t *testing.T) {
++	for _, image := range []string{"old-image", "current-image"} {
++		t.Run(image, func(t *testing.T) {
++			c := &controller{}
++			plugin := &devicepluginv1.GpuDevicePlugin{}
++			plugin.Name = "upgrade-test"
++			plugin.Spec.Image = "current-image"
++			plugin.Spec.InitImage = "init-image"
++			want := c.NewDaemonSet(plugin)
++			want.Spec.Template.Spec.Volumes = append(want.Spec.Template.Spec.Volumes, v1.Volume{Name: "unrelated", VolumeSource: v1.VolumeSource{EmptyDir: &v1.EmptyDirVolumeSource{}}})
++			want.Spec.Template.Spec.Containers[0].VolumeMounts = append(want.Spec.Template.Spec.Containers[0].VolumeMounts, v1.VolumeMount{Name: "unrelated", MountPath: "/extra"})
++			ds := want.DeepCopy()
++			ds.Spec.Template.Spec.Containers[0].Image = image
++			for i := range ds.Spec.Template.Spec.Volumes {
++				if ds.Spec.Template.Spec.Volumes[i].Name == "devfs" {
++					ds.Spec.Template.Spec.Volumes[i].HostPath.Path = "/dev/dri"
++					ds.Spec.Template.Spec.Volumes[i].HostPath.Type = nil
++				}
++			}
++			for i := range ds.Spec.Template.Spec.Containers[0].VolumeMounts {
++				if ds.Spec.Template.Spec.Containers[0].VolumeMounts[i].Name == "devfs" {
++					ds.Spec.Template.Spec.Containers[0].VolumeMounts[i] = v1.VolumeMount{Name: "devfs", MountPath: "/dev/dri", ReadOnly: true}
++				}
++			}
++			ds.Spec.Template.Spec.Volumes = append(ds.Spec.Template.Spec.Volumes, v1.Volume{Name: "sysfsdrm"})
++			ds.Spec.Template.Spec.Containers[0].VolumeMounts = append(ds.Spec.Template.Spec.Containers[0].VolumeMounts, v1.VolumeMount{Name: "sysfsdrm", MountPath: "/sys/class/drm"})
++			if !c.UpdateDaemonSet(plugin, ds) {
++				t.Error("UpdateDaemonSet(stale mounts) = false, want true")
++			}
++			if diff := cmp.Diff(want, ds); diff != "" {
++				t.Errorf("UpdateDaemonSet(stale mounts) mismatch (-want +got):\n%s", diff)
++			}
++			if c.UpdateDaemonSet(plugin, ds) {
++				t.Error("UpdateDaemonSet(current mounts) = true, want false")
++			}
++		})
++	}
++}
