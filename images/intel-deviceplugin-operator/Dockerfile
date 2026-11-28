@@ -11,5 +11,6 @@ COPY --from=builder /out/intel_deviceplugin_operator /usr/local/bin/intel_device
 COPY --from=builder /src/LICENSE /usr/share/licenses/intel-deviceplugin-operator/LICENSE
 RUN mkdir -p /usr/share/intel-deviceplugin-operator \
     && printf '%s\n' '0.37.2-pic.1' >/usr/share/intel-deviceplugin-operator/version
+COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint
 USER 65532:65532
-CMD ["/usr/local/bin/intel_deviceplugin_operator"]
+ENTRYPOINT ["/usr/local/bin/entrypoint"]
