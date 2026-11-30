@@ -10,7 +10,7 @@
   "sourceImage": "ghcr.io/alexxit/go2rtc",
   "image": "ghcr.io/joejulian/container-images/go2rtc",
   "tags": [
-    "1.9.15"
+    "1.10.0"
   ],
   "latestTag": "latest"
 }
