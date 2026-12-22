@@ -16,7 +16,7 @@ RUN test "$(go env GOVERSION)" = "go1.27.5" && \
       go build -trimpath -buildvcs=false -o /manager ./cmd/manager/main.go && \
     printf '%s\n' "${PLUGIN_VERSION#v}" > /plugin-version
 
-FROM --platform=$TARGETPLATFORM docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 AS busybox
+FROM docker.io/library/busybox:1.38.0-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c AS busybox
 
 FROM ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0
 
