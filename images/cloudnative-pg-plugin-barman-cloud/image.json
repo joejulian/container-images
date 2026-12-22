@@ -1,0 +1,10 @@
+{
+  "name": "cloudnative-pg-plugin-barman-cloud",
+  "type": "build",
+  "basePreference": "distroless",
+  "platforms": ["linux/amd64", "linux/arm64"],
+  "context": "images/cloudnative-pg-plugin-barman-cloud",
+  "dockerfile": "Dockerfile",
+  "image": "ghcr.io/joejulian/container-images/cloudnative-pg-plugin-barman-cloud",
+  "versionCommand": "/bin/busybox cat /plugin-version"
+}
