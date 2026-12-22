@@ -6,6 +6,7 @@ ARG PLUGIN_VERSION=v0.16.0
 ARG PLUGIN_COMMIT=cd3b9faeb18466bc1195688589dc20db2b247f15
 
 WORKDIR /src
+COPY entrypoint.go /src/entrypoint.go
 RUN test "$(go env GOVERSION)" = "go1.27.5" && \
     git init . && \
     git remote add origin https://github.com/cloudnative-pg/plugin-barman-cloud.git && \
@@ -14,17 +15,14 @@ RUN test "$(go env GOVERSION)" = "go1.27.5" && \
     test "$(git rev-parse HEAD)" = "${PLUGIN_COMMIT}" && \
     CGO_ENABLED=0 GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH}" \
       go build -trimpath -buildvcs=false -o /manager ./cmd/manager/main.go && \
+    CGO_ENABLED=0 GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH}" \
+      go build -trimpath -buildvcs=false -o /entrypoint ./entrypoint.go && \
     printf '%s\n' "${PLUGIN_VERSION#v}" > /plugin-version
-
-FROM docker.io/library/busybox:1.38.0-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c AS busybox
 
 FROM ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0
 
-USER 0:0
-COPY --from=busybox /bin/busybox /bin/busybox
-RUN ["/bin/busybox", "ln", "-sf", "/bin/busybox", "/bin/sh"]
 COPY --from=builder --chown=26:26 /manager /manager.bin
+COPY --from=builder --chown=26:26 /entrypoint /manager
 COPY --from=builder --chown=26:26 /plugin-version /plugin-version
-COPY --chmod=0755 entrypoint.sh /manager
 USER 26:26
 ENTRYPOINT ["/manager"]
