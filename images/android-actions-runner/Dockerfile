@@ -4,6 +4,10 @@ FROM ghcr.io/joejulian/container-images/android-build-box:1.29.0@sha256:bbec11c2
 
 # renovate: datasource=custom.android-build-tools depName=android-build-tools versioning=semver
 ARG ANDROID_BUILD_TOOLS_VERSION=37.0.0
+# Stable packages from the Android SDK repository. Keep platform 35 from the
+# base for consumers whose target and javac classpath still use it.
+ARG ANDROID_SDK_PLATFORM=36
+ARG ANDROID_NDK_VERSION=30.0.16248370
 
 # Keep Node and npm together and ahead of the upstream distro's older Node.
 COPY --from=node /usr/local/ /opt/actions-node/
@@ -29,7 +33,10 @@ RUN curl --fail --silent --show-error --location --max-time 30 --retry 2 \
     && rm /var/tmp/actions-yarn-key.asc \
     && apt-get -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 update -qq
 
-RUN printf 'y\n' | timeout 600 /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;${ANDROID_BUILD_TOOLS_VERSION}"
+RUN printf 'y\n' | timeout 600 /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --channel=0 \
+      "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" \
+      "platforms;android-${ANDROID_SDK_PLATFORM}" \
+      "ndk;${ANDROID_NDK_VERSION}"
 COPY tests/signing_fixture.py /var/tmp/runner-signing-fixture.py
 RUN python3 /var/tmp/runner-signing-fixture.py \
     && rm /var/tmp/runner-signing-fixture.py
@@ -41,7 +48,13 @@ RUN node_version="$(sed -n 's#^FROM .*/node:\([^@]*\)@.*#\1#p' /usr/local/share/
     && test -x /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager \
     && test -f /opt/android-sdk/platforms/android-35/android.jar \
     && test -d /opt/android-sdk/ndk/latest \
+    && test -f "/opt/android-sdk/platforms/android-${ANDROID_SDK_PLATFORM}/android.jar" \
+    && ndk="/opt/android-sdk/ndk/${ANDROID_NDK_VERSION}" \
+    && test "$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "$ndk/source.properties")" = "${ANDROID_NDK_VERSION}" \
+    && "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version \
     && base_version="$(sed -n 's#^FROM .*/android-build-box:\([^@]*\)@.*#\1#p' /usr/local/share/android-actions-runner.Dockerfile)" \
     && test -n "$base_version" \
-    && printf '%s-node%s.buildtools.%s\n' "$base_version" "$(node --version | cut -c2-)" "${ANDROID_BUILD_TOOLS_VERSION}" \
+    && printf '%s-node%s.buildtools.%s.sdk.%s.ndk.%s\n' \
+         "$base_version" "$(node --version | cut -c2-)" "${ANDROID_BUILD_TOOLS_VERSION}" \
+         "${ANDROID_SDK_PLATFORM}" "${ANDROID_NDK_VERSION}" \
        > /usr/local/share/android-actions-runner-version

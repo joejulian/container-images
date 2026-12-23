@@ -1,19 +1,23 @@
 # Android Actions job image
 
-The versioned Android build-box base provides SDK 35, the NDK, Java, and native
-build tools. A pinned Node 24 distribution supplies Node and npm together for
-Actions workflows that require that major version. Java setup actions can select
-the application's required JDK independently.
+The versioned Android build-box base provides SDK 35, the old NDK, Java, and
+native build tools. The runner also installs stable SDK 36 and NDK r30 side by
+side. This does not change an application's declared minimum or target API.
+A pinned Node distribution supplies Node and npm together. Java setup actions
+can select the application's required JDK independently.
 
-The immutable release version combines the actual Android base, Node, and build-tools versions,
-for example `1.29.0-node24.22.1.buildtools.37.0.0`. Updating any input produces a distinct version
-without overwriting an existing tag. Dockerfile dependency pins remain managed
-by Renovate, including build-tools releases from Google's SDK repository. Use a version tag and digest in runner labels.
+The immutable release version includes the Android base, Node, build tools, SDK
+platform, and NDK, for example
+`1.29.0-node26.12.1.buildtools.37.0.0.sdk.36.ndk.30.0.16248370`.
+Updating any of these pins produces a distinct version without overwriting an
+existing tag. Renovate manages the base, Node, and build tools. Qualify stable
+SDK platform and NDK updates against a consuming application before advancing
+those pins. Use a version tag and digest in runner labels.
 
 The image intentionally supports amd64: this upstream Android SDK/NDK bundle is
-an amd64 toolchain. Build checks verify Node 24, npm, SDK command-line tools,
-platform 35, and the NDK before publication. Build-tools 37 preserve the signing
-verification contract used by current consumers. A generated APK fixture checks
+an amd64 toolchain. Build checks verify Node, npm, SDK command-line tools, both
+SDK platforms and the pinned NDK before publication. Build-tools 37 preserve
+the signing verification contract used by current consumers. A generated APK fixture checks
 v3 signing, original-to-successor certificate order, and restricted rotation
 capabilities on every build; no production signing keys are used. The inherited Yarn APT repository
 uses its current public certificates in a repository-specific keyring, restricted
