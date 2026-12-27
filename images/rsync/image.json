@@ -1,0 +1,11 @@
+{
+  "name": "rsync",
+  "type": "build",
+  "basePreference": "alpine",
+  "platforms": ["linux/amd64", "linux/arm64"],
+  "context": "images/rsync",
+  "dockerfile": "Dockerfile",
+  "image": "ghcr.io/joejulian/container-images/rsync",
+  "latestTag": "latest",
+  "versionCommand": "rsync --version | sed -n '1s/^rsync  version \\([^ ]*\\).*/\\1/p'"
+}
