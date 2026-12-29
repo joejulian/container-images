@@ -9,6 +9,6 @@
   "sourceImage": "docker.io/haugene/transmission-openvpn",
   "image": "ghcr.io/joejulian/container-images/transmission-openvpn",
   "tags": [
-    "5.5.2"
+    "5.5.3"
   ]
 }
